@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>面试复盘助手</title>
+<style>
+/* ── Claude 色调令牌 ── */
+:root {
+  --orange:    #D4765A;
+  --orange-d:  #B85C42;
+  --orange-l:  #FBF1EE;
+  --orange-m:  #F0D5CC;
+
+  --cream:     #FAF9F7;
+  --white:     #FFFFFF;
+
+  --ink:       #1A1918;
+  --ink-2:     #3D3A37;
+  --ink-3:     #6B6560;
+  --muted:     #9D9590;
+  --border:    #E8E3DD;
+  --border-l:  #F0EDE8;
+
+  --green:     #2E9E6B;
+  --green-l:   #E8F7F0;
+  --red:       #C94040;
+  --red-l:     #FBF0F0;
+  --amber:     #C27A1A;
+  --amber-l:   #FDF6E8;
+
+  --r:   14px;
+  --r-s: 10px;
+  --r-l: 20px;
+  --sh:  0 2px 12px rgba(26,25,24,.07);
+  --sh2: 0 6px 24px rgba(26,25,24,.1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+button { cursor: pointer; font-family: inherit; border: none; outline: none; -webkit-appearance: none; }
+input, textarea { font-family: inherit; outline: none; border: none; background: none; -webkit-appearance: none; }
+textarea { resize: none; }
+
+/* ── 顶栏 ── */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(250,249,247,.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-l);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px; height: 52px;
+}
+.topbar-brand { display: flex; align-items: center; gap: 9px; }
+.topbar-mark {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--orange); display: flex; align-items: center;
+  justify-content: center; font-size: 14px; flex-shrink: 0;
+}
+.topbar-name { font-size: 15px; font-weight: 700; color: var(--ink); letter-spacing: -.2px; }
+.topbar-badge {
+  font-size: 10px; font-weight: 600; color: var(--orange);
+  background: var(--orange-l); padding: 2px 7px; border-radius: 20px;
+}
+
+/* ── 页面主体 ── */
+.page { padding: 0 0 100px; }
+
+/* ── Hero ── */
+.hero {
+  background: var(--ink); padding: 40px 20px 44px;
+  position: relative; overflow: hidden;
+}
+.hero-blob {
+  position: absolute; border-radius: 50%; filter: blur(50px); pointer-events: none;
+}
+.hb1 { width:200px;height:200px;top:-60px;right:-40px;background:rgba(212,118,90,.25); }
+.hb2 { width:140px;height:140px;bottom:-40px;left:-20px;background:rgba(212,118,90,.12); }
+.hero-inner { position: relative; z-index: 1; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.65); font-size: 11px; font-weight: 500;
+  padding: 5px 12px; border-radius: 20px; margin-bottom: 18px;
+}
+.hero-dot { width:5px;height:5px;border-radius:50%;background:var(--orange);animation:pd 2s infinite; }
+@keyframes pd { 0%,100%{opacity:1}50%{opacity:.3} }
+.hero h1 {
+  font-size: 28px; font-weight: 800; color: var(--white);
+  line-height: 1.15; letter-spacing: -.6px; margin-bottom: 12px;
+}
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(90deg, #F4A882, #E8C9A0);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-sub { font-size: 14px; color: rgba(255,255,255,.48); line-height: 1.7; margin-bottom: 24px; }
+.hero-cta {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--orange); color: var(--white);
+  padding: 13px 22px; border-radius: 12px;
+  font-size: 14px; font-weight: 700; letter-spacing: -.1px;
+  box-shadow: 0 4px 16px rgba(212,118,90,.4);
+}
+.hero-pills {
+  display: flex; gap: 7px; flex-wrap: wrap; margin-top: 20px;
+}
+.hero-pill {
+  font-size: 11px; color: rgba(255,255,255,.45);
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08);
+  padding: 4px 10px; border-radius: 20px;
+}
+
+/* ── 步骤条 ── */
+.steps {
+  display: flex; gap: 0;
+  background: var(--white); border-bottom: 1px solid var(--border);
+  padding: 4px;
+}
+.step {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 9px 4px; border-radius: 10px;
+  font-size: 11px; font-weight: 500; color: var(--muted);
+  transition: all .2s;
+}
+.step.on  { background: var(--orange-l); color: var(--orange); font-weight: 700; }
+.step.done{ color: var(--green); }
+.sn {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  font-size: 10px; font-weight: 700;
+  background: currentColor; opacity: .15;
+  display: flex; align-items: center; justify-content: center;
+}
+.step.on  .sn { opacity:1; background:var(--orange); color:#fff; }
+.step.done .sn { opacity:1; background:var(--green); color:#fff; }
+
+/* ── API Key 栏 ── */
+.ak-bar {
+  margin: 16px; background: var(--ink-2); border-radius: var(--r);
+  padding: 14px 16px;
+}
+.ak-top { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.ak-icon { font-size:14px; }
+.ak-lbl { font-size:11px; font-weight:700; color:rgba(255,255,255,.5); letter-spacing:.3px; flex:1; }
+.ak-st { font-size:11px; font-weight:600; color:rgba(255,255,255,.35); }
+.ak-st.ok { color:#6EE7B7; }
+.ak-row { display:flex; gap:8px; align-items:center; }
+.ak-input-wrap { flex:1; position:relative; }
+.ak-in {
+  width:100%; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+  border-radius:9px; padding:9px 36px 9px 12px; color:#fff; font-size:13px;
+}
+.ak-in::placeholder { color:rgba(255,255,255,.22); }
+.ak-in:focus { border-color:rgba(212,118,90,.5); }
+.ak-eye {
+  position:absolute; right:10px; top:50%; transform:translateY(-50%);
+  color:rgba(255,255,255,.3); font-size:14px; user-select:none;
+}
+.ak-btn {
+  background:rgba(212,118,90,.25); color:var(--orange);
+  border:1px solid rgba(212,118,90,.3); border-radius:9px;
+  padding:9px 14px; font-size:12px; font-weight:700; white-space:nowrap;
+}
+
+/* ── 错误提示 ── */
+.err {
+  margin:0 16px 12px; display:none;
+  background:var(--red-l); border:1px solid #F5CCCC;
+  border-radius:var(--r-s); padding:11px 14px;
+  font-size:12px; color:var(--red); line-height:1.5;
+}
+.err.on { display:block; }
+
+/* ── Section 面板 ── */
+.panel {
+  margin: 0 16px 12px; background: var(--white);
+  border: 1px solid var(--border); border-radius: var(--r);
+  overflow: hidden; box-shadow: var(--sh);
+}
+.panel-hd {
+  padding: 14px 16px 0; display:flex; align-items:center; gap:9px;
+  font-size:13px; font-weight:700; color:var(--ink); letter-spacing:-.1px;
+}
+.phd-icon {
+  width:26px; height:26px; border-radius:7px;
+  background:var(--orange-l); display:flex; align-items:center;
+  justify-content:center; font-size:13px; flex-shrink:0;
+}
+.panel-bd { padding:12px 16px 16px; }
+
+/* ── 表单 ── */
+.field { margin-bottom:12px; }
+.field:last-child { margin-bottom:0; }
+.field label { display:block; font-size:11px; font-weight:700; color:var(--ink-3); margin-bottom:5px; letter-spacing:.2px; }
+.field label em { color:var(--red); font-style:normal; }
+.f-in {
+  width:100%; background:var(--cream); border:1.5px solid var(--border);
+  border-radius:var(--r-s); padding:10px 13px;
+  font-size:14px; color:var(--ink); transition:border-color .2s;
+}
+.f-in:focus { border-color:var(--orange); background:#fff; }
+.f-in::placeholder { color:var(--muted); }
+textarea.f-in { min-height:180px; line-height:1.7; font-size:13px; }
+.f-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.f-foot { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+.f-count { font-size:11px; color:var(--muted); }
+.f-tips { display:flex; gap:5px; }
+.f-tip { font-size:10px; background:var(--orange-l); color:var(--orange); padding:3px 8px; border-radius:20px; font-weight:500; }
+
+/* ── 主按钮 ── */
+.btn-main {
+  margin:0 16px; display:flex; align-items:center; justify-content:center;
+  gap:7px; width:calc(100% - 32px);
+  background: var(--orange); color:#fff;
+  padding:15px 20px; border-radius:var(--r);
+  font-size:15px; font-weight:700; letter-spacing:-.1px;
+  box-shadow: 0 4px 20px rgba(212,118,90,.35);
+  transition: all .2s;
+}
+.btn-main:active { transform:scale(.98); box-shadow:0 2px 10px rgba(212,118,90,.3); }
+.btn-main:disabled { opacity:.5; }
+
+/* ── 加载 ── */
+#loading { display:none; }
+#loading.on { display:block; }
+.loading-card {
+  margin:0 16px; background:var(--white); border:1px solid var(--border);
+  border-radius:var(--r-l); padding:52px 24px; text-align:center;
+  box-shadow:var(--sh);
+}
+.loader {
+  width:72px; height:72px; position:relative; margin:0 auto 24px;
+}
+.lr { position:absolute; inset:0; border-radius:50%; border:2.5px solid transparent; animation:sp linear infinite; }
+.lr:nth-child(1) { border-top-color:var(--orange); animation-duration:1.1s; }
+.lr:nth-child(2) { inset:11px; border-right-color:#D4765A88; animation-duration:1.7s; animation-direction:reverse; }
+.lr:nth-child(3) { inset:22px; border-bottom-color:var(--green); animation-duration:2.3s; }
+.lr-c { position:absolute; inset:31px; border-radius:50%; background:var(--orange-l); display:flex;align-items:center;justify-content:center;font-size:14px; }
+@keyframes sp { to{transform:rotate(360deg)} }
+.l-title { font-size:17px; font-weight:700; color:var(--ink); margin-bottom:7px; letter-spacing:-.2px; }
+.l-sub { font-size:12px; color:var(--muted); margin-bottom:22px; }
+.chks { display:flex; flex-direction:column; gap:7px; max-width:240px; margin:0 auto; }
+.chk { display:flex; align-items:center; gap:9px; padding:8px 12px; background:var(--cream); border-radius:8px; font-size:12px; color:var(--ink-3); }
+.cd { width:6px;height:6px;border-radius:50%;background:var(--orange);flex-shrink:0;animation:cdp 2s ease-in-out infinite; }
+.chk:nth-child(2) .cd{animation-delay:.3s}
+.chk:nth-child(3) .cd{animation-delay:.6s}
+.chk:nth-child(4) .cd{animation-delay:.9s}
+.chk:nth-child(5) .cd{animation-delay:1.2s}
+@keyframes cdp{0%,100%{background:var(--orange);transform:scale(1)}50%{background:var(--green);transform:scale(1.5)}}
+
+/* ── 结果区 ── */
+#result { display:none; }
+#result.on { display:block; animation:fu .35s ease both; }
+@keyframes fu { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── 报告头 ── */
+.rpt-head {
+  background:var(--ink); margin:0 16px 12px;
+  border-radius:var(--r-l); padding:24px 20px;
+  position:relative; overflow:hidden;
+}
+.rh-b1{position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(212,118,90,.18);filter:blur(40px);top:-50px;right:-40px;}
+.rh-b2{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(212,118,90,.1);filter:blur(30px);bottom:-30px;left:0;}
+.rh-inner { position:relative; z-index:1; }
+.rh-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }
+.rh-meta { flex:1; padding-right:12px; }
+.rh-company { font-size:18px; font-weight:800; color:#fff; letter-spacing:-.3px; margin-bottom:4px; }
+.rh-pos { font-size:13px; color:rgba(255,255,255,.45); margin-bottom:2px; }
+.rh-date { font-size:11px; color:rgba(255,255,255,.25); }
+
+/* SVG 环形 */
+.ring { width:80px; height:80px; position:relative; flex-shrink:0; }
+.ring svg { transform:rotate(-90deg); }
+.ring-bg  { fill:none; stroke:rgba(255,255,255,.07); stroke-width:5; }
+.ring-arc { fill:none; stroke-width:5; stroke-linecap:round; transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+.ring-mid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ring-n { font-size:22px; font-weight:800; color:#fff; line-height:1; }
+.ring-l { font-size:9px; font-weight:600; color:rgba(255,255,255,.4); margin-top:2px; letter-spacing:.2px; }
+
+/* 分维条 */
+.dim-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.dim { display:flex; align-items:center; gap:7px; }
+.dim-l { font-size:10px; color:rgba(255,255,255,.4); min-width:40px; font-weight:500; }
+.dim-track { flex:1; height:3px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
+.dim-fill { height:100%; border-radius:2px; transition:width 1.2s cubic-bezier(.4,0,.2,1); }
+.dim-v { font-size:12px; font-weight:700; min-width:22px; text-align:right; }
+
+/* ── Tab 导航 ── */
+.tabs {
+  display:flex; gap:0; overflow-x:auto; padding:0 16px; margin-bottom:12px;
+  scrollbar-width:none; -ms-overflow-style:none;
+}
+.tabs::-webkit-scrollbar { display:none; }
+.tab-btn {
+  flex-shrink:0; padding:8px 14px; border-radius:20px;
+  font-size:12px; font-weight:600; color:var(--muted);
+  background:var(--white); border:1px solid var(--border);
+  margin-right:7px; transition:all .15s; white-space:nowrap;
+}
+.tab-btn.on { background:var(--orange); color:#fff; border-color:var(--orange); box-shadow:0 2px 10px rgba(212,118,90,.3); }
+.pane { display:none; }
+.pane.on { display:block; animation:fu .3s ease both; }
+
+/* ── 分析卡片 ── */
+.ac {
+  margin:0 16px 10px; background:var(--white);
+  border:1px solid var(--border); border-radius:var(--r);
+  padding:16px; box-shadow:var(--sh);
+}
+.ac-t {
+  font-size:12px; font-weight:700; color:var(--ink-3);
+  letter-spacing:.3px; text-transform:uppercase; margin-bottom:10px;
+  display:flex; align-items:center; gap:6px;
+}
+.ac-t .tic { font-size:14px; }
+.ac-body { font-size:13px; color:var(--ink-3); line-height:1.75; }
+
+/* 要点 */
+.pts { display:flex; flex-direction:column; gap:6px; }
+.pt {
+  display:flex; align-items:flex-start; gap:8px;
+  padding:8px 11px; border-radius:8px;
+  font-size:12px; line-height:1.6;
+}
+.pt.pro { background:var(--green-l); color:#1A5E3A; }
+.pt.con { background:var(--red-l); color:#7A1A1A; }
+.pt-dot { flex-shrink:0; font-size:13px; margin-top:1px; }
+
+/* ── 问题手风琴 ── */
+.qc {
+  margin:0 16px 8px; background:var(--white);
+  border:1px solid var(--border); border-radius:var(--r);
+  overflow:hidden; box-shadow:var(--sh); transition:border-color .2s;
+}
+.qc.open { border-color:var(--orange-m); }
+.qhd {
+  display:flex; align-items:center; padding:13px 14px;
+  gap:10px; cursor:pointer; -webkit-tap-highlight-color:transparent;
+}
+.qhd:active { background:var(--cream); }
+.qbadge {
+  width:26px; height:26px; border-radius:7px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:10px; font-weight:800;
+}
+.qtitle { flex:1; font-size:12px; font-weight:600; color:var(--ink); line-height:1.45; }
+.qscore { font-size:14px; font-weight:800; flex-shrink:0; }
+.qarrow {
+  width:18px; height:18px; border-radius:50%; background:var(--cream);
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; color:var(--muted); flex-shrink:0;
+  transition:transform .25s;
+}
+.qc.open .qarrow { transform:rotate(90deg); background:var(--orange-l); color:var(--orange); }
+
+.qbody {
+  border-top:1px solid var(--border-l); padding:14px;
+  display:none; flex-direction:column; gap:12px;
+}
+.qc.open .qbody { display:flex; }
+.qs-lbl { font-size:10px; font-weight:700; color:var(--muted); letter-spacing:.8px; text-transform:uppercase; margin-bottom:6px; }
+.qans { background:var(--cream); border-radius:8px; padding:10px 12px; font-size:12px; color:var(--ink-3); line-height:1.7; }
+.qopt {
+  background:var(--orange-l); border-radius:10px; padding:12px;
+  border-left:3px solid var(--orange); position:relative;
+}
+.qopt-txt { font-size:12px; color:var(--ink-2); line-height:1.8; }
+.copy-btn {
+  position:absolute; top:9px; right:9px;
+  background:rgba(212,118,90,.15); color:var(--orange);
+  border-radius:6px; padding:3px 9px; font-size:10px; font-weight:700;
+}
+.kps { display:flex; flex-wrap:wrap; gap:5px; }
+.kp { background:var(--orange-l); color:var(--orange); padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; }
+
+/* ── 口头禅 ── */
+.fws { display:flex; flex-direction:column; gap:7px; }
+.fw-row {
+  display:flex; align-items:center; gap:9px;
+  padding:9px 12px; background:var(--amber-l); border-radius:8px;
+}
+.fw-word { font-size:13px; font-weight:700; color:#7A4A0A; min-width:72px; }
+.fw-track { flex:1; height:3px; background:#F5D99A; border-radius:2px; overflow:hidden; }
+.fw-fill { height:100%; background:var(--amber); border-radius:2px; }
+.fw-n { font-size:11px; color:var(--muted); }
+
+/* ── 建议 ── */
+.sgs { display:flex; flex-direction:column; gap:8px; }
+.sg { display:flex; align-items:flex-start; gap:9px; }
+.sg-n {
+  width:22px; height:22px; border-radius:50%;
+  background:var(--orange); color:#fff;
+  font-size:10px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;
+}
+.sg p { font-size:12px; color:var(--ink-3); line-height:1.7; }
+
+/* ── 薄弱点 ── */
+.wks { display:flex; flex-direction:column; gap:9px; }
+.wk {
+  padding:12px 13px; background:var(--cream); border-radius:10px;
+  border-left:3px solid var(--border);
+}
+.wk.high   { border-left-color:var(--red); }
+.wk.medium { border-left-color:var(--amber); }
+.wk.low    { border-left-color:var(--green); }
+.wk-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:5px; }
+.wk-name { font-size:13px; font-weight:700; color:var(--ink); }
+.urg { font-size:10px; font-weight:700; padding:2px 7px; border-radius:20px; }
+.urg.high   { background:var(--red-l); color:var(--red); }
+.urg.medium { background:var(--amber-l); color:var(--amber); }
+.urg.low    { background:var(--green-l); color:var(--green); }
+.wk-desc { font-size:11px; color:var(--ink-3); line-height:1.6; margin-bottom:3px; }
+.wk-res  { font-size:11px; color:var(--orange); font-weight:500; }
+
+/* ── 话术对比 ── */
+.sp-opts { display:flex; flex-direction:column; gap:10px; }
+.sp-opt { background:var(--cream); border-radius:10px; padding:12px; }
+.sp-row { display:flex; align-items:flex-start; gap:8px; }
+.sb { font-size:10px; font-weight:700; padding:2px 7px; border-radius:5px; flex-shrink:0; margin-top:1px; }
+.sb.b { background:var(--red-l); color:var(--red); }
+.sb.a { background:var(--green-l); color:var(--green); }
+.sp-t { font-size:12px; line-height:1.6; }
+.sp-t.b { color:var(--muted); text-decoration:line-through; }
+.sp-t.a { color:#1A5E3A; font-weight:500; }
+.sp-arr { padding:4px 0 4px 38px; font-size:11px; color:var(--muted); }
+
+/* ── 周计划 ── */
+.wk-plan { display:flex; flex-direction:column; gap:9px; }
+.pd { background:var(--cream); border-radius:10px; padding:12px 14px; }
+.pd-hd { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.pd-badge {
+  background:var(--orange-l); color:var(--orange);
+  font-size:11px; font-weight:700; padding:2px 9px; border-radius:20px;
+}
+.pd-focus { font-size:11px; color:var(--ink-3); font-weight:500; }
+.tasks { display:flex; flex-direction:column; gap:4px; }
+.task { display:flex; align-items:flex-start; gap:7px; font-size:11px; color:var(--ink-3); }
+.task-dot { color:var(--border); flex-shrink:0; margin-top:3px; font-size:8px; }
+
+/* ── 底部操作 ── */
+.result-acts {
+  display:flex; gap:10px; padding:0 16px; margin-top:8px;
+}
+.btn-back {
+  flex:1; padding:13px; border-radius:var(--r);
+  background:var(--white); border:1.5px solid var(--border);
+  font-size:13px; font-weight:600; color:var(--ink-3);
+  transition:all .15s;
+}
+.btn-back:active { background:var(--cream); }
+.btn-redo {
+  flex:2; padding:13px; border-radius:var(--r);
+  background:var(--orange); color:#fff;
+  font-size:13px; font-weight:700;
+  box-shadow:0 3px 12px rgba(212,118,90,.3);
+  transition:all .15s;
+}
+.btn-redo:active { transform:scale(.98); }
+
+/* ── 功能介绍 ── */
+.feat-sect { padding:28px 16px 0; }
+.sect-hd { font-size:18px; font-weight:800; color:var(--ink); letter-spacing:-.3px; margin-bottom:4px; }
+.sect-sub { font-size:12px; color:var(--muted); margin-bottom:18px; }
+.feat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.feat {
+  background:var(--white); border:1px solid var(--border);
+  border-radius:var(--r); padding:14px; box-shadow:var(--sh);
+}
+.feat-em { font-size:22px; margin-bottom:8px; }
+.feat-n { font-size:12px; font-weight:700; color:var(--ink); margin-bottom:3px; }
+.feat-d { font-size:11px; color:var(--muted); line-height:1.55; }
+
+/* ── Toast ── */
+#toast {
+  position:fixed; bottom:80px; left:50%;
+  transform:translateX(-50%) translateY(10px);
+  background:var(--ink-2); color:rgba(255,255,255,.9);
+  padding:9px 18px; border-radius:50px;
+  font-size:12px; font-weight:500; opacity:0;
+  transition:all .22s; pointer-events:none; z-index:999;
+  white-space:nowrap; box-shadow:0 4px 16px rgba(0,0,0,.25);
+}
+#toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ── 安全区 ── */
+.safe { height:env(safe-area-inset-bottom); }
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-mark">🎯</div>
+    <span class="topbar-name">面试复盘</span>
+    <span class="topbar-badge">AI</span>
+  </div>
+</div>
+
+<div class="page" id="pg">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-blob hb1"></div>
+    <div class="hero-blob hb2"></div>
+    <div class="hero-inner">
+      <div class="hero-tag">
+        <span class="hero-dot"></span>Claude claude-sonnet-4-6 驱动
+      </div>
+      <h1>把面试<em>变成跳板</em></h1>
+      <p class="hero-sub">粘贴面试对话 → AI 深度分析回答、表达、知识漏洞 → 生成专属提升报告</p>
+      <button class="hero-cta" onclick="scrollForm()">🚀 立即开始复盘</button>
+      <div class="hero-pills">
+        <span class="hero-pill">逐题点评</span>
+        <span class="hero-pill">四维评分</span>
+        <span class="hero-pill">优化答案</span>
+        <span class="hero-pill">练习计划</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 功能介绍 -->
+  <div class="feat-sect">
+    <div class="sect-hd">AI 帮你做什么</div>
+    <div class="sect-sub">6 个维度，让每次面试都不白白浪费</div>
+    <div class="feat-grid">
+      <div class="feat"><div class="feat-em">🎯</div><div class="feat-n">逐题点评</div><div class="feat-d">优缺点逐条分析</div></div>
+      <div class="feat"><div class="feat-em">🧠</div><div class="feat-n">知识漏洞</div><div class="feat-d">薄弱点识别与清单</div></div>
+      <div class="feat"><div class="feat-em">💬</div><div class="feat-n">表达分析</div><div class="feat-d">口头禅 · 逻辑 · 语速</div></div>
+      <div class="feat"><div class="feat-em">📊</div><div class="feat-n">四维评分</div><div class="feat-d">专业/表达/逻辑/心态</div></div>
+      <div class="feat"><div class="feat-em">📝</div><div class="feat-n">优化模板</div><div class="feat-d">每题生成参考答案</div></div>
+      <div class="feat"><div class="feat-em">🗓️</div><div class="feat-n">练习计划</div><div class="feat-d">按日拆解提升方案</div></div>
+    </div>
+  </div>
+
+  <!-- 步骤条 -->
+  <div class="steps" id="steps" style="margin-top:24px;">
+    <div class="step on" id="s1"><div class="sn" id="s1n">1</div><span>填信息</span></div>
+    <div class="step" id="s2"><div class="sn" id="s2n">2</div><span>贴内容</span></div>
+    <div class="step" id="s3"><div class="sn" id="s3n">3</div><span>AI分析</span></div>
+    <div class="step" id="s4"><div class="sn" id="s4n">4</div><span>看报告</span></div>
+  </div>
+
+  <!-- API Key -->
+  <div class="ak-bar" style="margin-top:12px;" id="akSection">
+    <div class="ak-top">
+      <span class="ak-icon">🔑</span>
+      <span class="ak-lbl">CLAUDE API KEY</span>
+      <span class="ak-st" id="akSt">未配置</span>
+    </div>
+    <div class="ak-row">
+      <div class="ak-input-wrap">
+        <input type="password" id="akIn" class="ak-in" placeholder="sk-ant-api03-..." autocomplete="off" />
+        <span class="ak-eye" onclick="toggleAk()">👁</span>
+      </div>
+      <button class="ak-btn" onclick="saveAk()">保存</button>
+    </div>
+  </div>
+
+  <!-- 错误 -->
+  <div class="err" id="errEl"></div>
+
+  <!-- 表单 -->
+  <div id="form" style="margin-top:4px;">
+    <div class="panel">
+      <div class="panel-hd"><div class="phd-icon">📋</div>面试基本信息</div>
+      <div class="panel-bd">
+        <div class="f-row" style="margin-bottom:10px;">
+          <div class="field">
+            <label>公司名称<em>*</em></label>
+            <input type="text" id="fC" class="f-in" placeholder="字节跳动" maxlength="40" />
+          </div>
+          <div class="field">
+            <label>面试岗位<em>*</em></label>
+            <input type="text" id="fP" class="f-in" placeholder="前端工程师" maxlength="40" />
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="field">
+            <label>面试日期</label>
+            <input type="date" id="fD" class="f-in" />
+          </div>
+          <div class="field">
+            <label>备注</label>
+            <input type="text" id="fN" class="f-in" placeholder="技术二面" maxlength="40" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hd"><div class="phd-icon">🎙️</div>面试对话内容</div>
+      <div class="panel-bd">
+        <div class="field">
+          <label>粘贴录音转录文字<em>*</em></label>
+          <textarea id="fT" class="f-in" oninput="upCt()"
+            placeholder="格式示例：
+
+【面试官】请自我介绍一下？
+【我】我叫XX，3年前端经验...
+
+【面试官】Vue响应式原理了解吗？
+【我】Vue通过...
+
+包含3-5道完整问答即可，AI自动识别分析。"></textarea>
+          <div class="f-foot">
+            <span class="f-count" id="fCt">0 字</span>
+            <div class="f-tips">
+              <span class="f-tip">建议300字+</span>
+              <span class="f-tip">含完整问答</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-main" id="mainBtn" onclick="go()">
+      <span>🤖</span><span>开始 AI 深度复盘</span>
+    </button>
+  </div>
+
+  <!-- 加载 -->
+  <div id="loading" style="margin-top:12px;">
+    <div class="loading-card">
+      <div class="loader">
+        <div class="lr"></div><div class="lr"></div><div class="lr"></div>
+        <div class="lr-c">🧠</div>
+      </div>
+      <div class="l-title">AI 正在深度分析</div>
+      <div class="l-sub">通常需要 20–40 秒</div>
+      <div class="chks">
+        <div class="chk"><div class="cd"></div>分析每道题的回答</div>
+        <div class="chk"><div class="cd"></div>识别知识薄弱点</div>
+        <div class="chk"><div class="cd"></div>评估表达与逻辑</div>
+        <div class="chk"><div class="cd"></div>生成四维评分</div>
+        <div class="chk"><div class="cd"></div>制定练习计划</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结果 -->
+  <div id="result" style="margin-top:8px;">
+
+    <!-- 报告头 -->
+    <div class="rpt-head">
+      <div class="rh-b1"></div><div class="rh-b2"></div>
+      <div class="rh-inner">
+        <div class="rh-top">
+          <div class="rh-meta">
+            <div class="rh-company" id="rC"></div>
+            <div class="rh-pos" id="rP"></div>
+            <div class="rh-date" id="rD"></div>
+          </div>
+          <div class="ring">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle class="ring-bg" cx="40" cy="40" r="34"/>
+              <circle class="ring-arc" id="rarc" cx="40" cy="40" r="34"
+                stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+            </svg>
+            <div class="ring-mid">
+              <div class="ring-n" id="rn">—</div>
+              <div class="ring-l" id="rl">综合分</div>
+            </div>
+          </div>
+        </div>
+        <div class="dim-grid" id="dims"></div>
+      </div>
+    </div>
+
+    <!-- Tab -->
+    <div class="tabs">
+      <button class="tab-btn on" onclick="tab(this,'ov')">📊 总览</button>
+      <button class="tab-btn" onclick="tab(this,'qs')">💬 逐题</button>
+      <button class="tab-btn" onclick="tab(this,'ex')">🎭 表达</button>
+      <button class="tab-btn" onclick="tab(this,'im')">📈 提升</button>
+    </div>
+
+    <!-- 总览 -->
+    <div class="pane on" id="pov">
+      <div class="ac"><div class="ac-t"><span class="tic">🎯</span>面试总评</div><div class="ac-body" id="rSum"></div></div>
+      <div class="ac"><div class="ac-t"><span class="tic">✨</span>主要亮点</div><div class="pts" id="rHi"></div></div>
+      <div class="ac"><div class="ac-t"><span class="tic">⚠️</span>核心待改进项</div><div class="pts" id="rIs"></div></div>
+      <div class="ac"><div class="ac-t"><span class="tic">🔗</span>岗位匹配度</div><div class="ac-body" id="rMa"></div></div>
+    </div>
+
+    <!-- 逐题 -->
+    <div class="pane" id="pqs">
+      <p style="font-size:11px;color:var(--muted);padding:0 16px 8px;" id="qHint"></p>
+      <div id="rQs"></div>
+    </div>
+
+    <!-- 表达 -->
+    <div class="pane" id="pex">
+      <div class="ac"><div class="ac-t"><span class="tic">⚡</span>语速与节奏</div><div class="ac-body" id="rPace"></div></div>
+      <div class="ac" id="fwCard"><div class="ac-t"><span class="tic">💬</span>口头禅</div><div class="fws" id="rFw"></div><div class="ac-body" style="margin-top:10px;" id="rFwN"></div></div>
+      <div class="ac"><div class="ac-t"><span class="tic">🧩</span>逻辑问题</div><div class="pts" id="rLo"></div></div>
+      <div class="ac"><div class="ac-t"><span class="tic">🎭</span>临场应变</div><div class="ac-body" id="rAd"></div></div>
+      <div class="ac"><div class="ac-t"><span class="tic">💡</span>改进建议</div><div class="sgs" id="rSg"></div></div>
+    </div>
+
+    <!-- 提升 -->
+    <div class="pane" id="pim">
+      <div class="ac"><div class="ac-t"><span class="tic">📋</span>薄弱知识点</div><div class="wks" id="rWk"></div></div>
+      <div class="ac"><div class="ac-t"><span class="tic">🗣️</span>话术优化</div><div class="sp-opts" id="rSp"></div></div>
+      <div class="ac"><div class="ac-t"><span class="tic">🗓️</span>下周练习计划</div><div class="wk-plan" id="rWp"></div></div>
+    </div>
+
+    <div class="result-acts">
+      <button class="btn-back" onclick="rst()">← 修改</button>
+      <button class="btn-redo" onclick="go()">🔄 重新分析</button>
+    </div>
+  </div>
+
+  <div class="safe"></div>
+</div><!-- /page -->
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function toast(m,t=2200){ const el=$('toast'); el.textContent=m; el.classList.add('on'); setTimeout(()=>el.classList.remove('on'),t); }
+function err(m){ const el=$('errEl'); el.textContent=m; el.classList.add('on'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
+function noErr(){ $('errEl').classList.remove('on'); }
+function scrollForm(){ $('form').scrollIntoView({behavior:'smooth'}); }
+
+function setStep(n){
+  for(let i=1;i<=4;i++){
+    const s=$(`s${i}`), nd=$(`s${i}n`);
+    s.classList.remove('on','done');
+    if(i<n){ s.classList.add('done'); nd.textContent='✓'; }
+    else if(i===n){ s.classList.add('on'); nd.textContent=i; }
+    else nd.textContent=i;
+  }
+}
+
+/* API Key */
+function loadAk(){
+  const k=localStorage.getItem('_cak')||''; $('akIn').value=k; akSt(k);
+}
+function saveAk(){
+  const k=$('akIn').value.trim();
+  if(!k){ toast('请输入 API Key'); return; }
+  if(!k.startsWith('sk-ant-')){ toast('格式错误，应以 sk-ant- 开头'); return; }
+  localStorage.setItem('_cak',k); akSt(k); toast('✅ 已保存');
+}
+function akSt(k){
+  const el=$('akSt');
+  el.textContent=k&&k.startsWith('sk-ant-')?'✓ 已配置':k?'格式错误':'未配置';
+  el.className='ak-st'+(k&&k.startsWith('sk-ant-')?' ok':'');
+}
+function toggleAk(){ const i=$('akIn'); i.type=i.type==='password'?'text':'password'; }
+$('akIn').addEventListener('keydown',e=>{ if(e.key==='Enter') saveAk(); });
+function upCt(){ $('fCt').textContent=$('fT').value.length+' 字'; }
+
+/* Tab */
+function tab(btn,id){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on'); $('p'+id).classList.add('on');
+}
+
+/* Reset */
+function rst(){
+  $('result').classList.remove('on');
+  $('form').style.display=''; $('mainBtn').style.display='';
+  $('akSection').style.display='';
+  setStep(1); window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* Init */
+(function(){
+  $('fD').value=new Date().toISOString().split('T')[0];
+  loadAk();
+})();
+
+/* 主流程 */
+async function go(){
+  noErr();
+  const ak=localStorage.getItem('_cak')||$('akIn').value.trim();
+  const co=$('fC').value.trim(), po=$('fP').value.trim();
+  const tr=$('fT').value.trim();
+  const dt=$('fD').value, nt=$('fN').value.trim();
+
+  if(!ak||!ak.startsWith('sk-ant-')){ err('请先配置有效的 Claude API Key 并保存'); return; }
+  if(!co){ err('请填写公司名称'); $('fC').focus(); return; }
+  if(!po){ err('请填写面试岗位'); $('fP').focus(); return; }
+  if(!tr||tr.length<50){ err('面试内容太短，请粘贴至少 50 字的对话内容'); $('fT').focus(); return; }
+
+  setStep(3);
+  $('form').style.display='none'; $('mainBtn').style.display='none';
+  $('akSection').style.display='none';
+  $('result').classList.remove('on');
+  $('loading').classList.add('on');
+  $('steps').scrollIntoView({behavior:'smooth'});
+
+  try{
+    const data=await claude(ak,tr,po,co);
+    $('loading').classList.remove('on');
+    render(data,co,po,dt,nt);
+    setStep(4);
+    $('result').classList.add('on');
+    setTimeout(()=>$('result').scrollIntoView({behavior:'smooth',block:'start'}),80);
+  }catch(e){
+    $('loading').classList.remove('on');
+    $('form').style.display=''; $('mainBtn').style.display='';
+    $('akSection').style.display='';
+    setStep(2);
+    err('分析失败：'+(e.message||'请检查 API Key 和网络后重试'));
+  }
+}
+
+/* Claude API */
+async function claude(ak,tr,po,co){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':ak,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true',
+    },
+    body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:8192,messages:[{role:'user',content:prompt(tr,po,co)}]})
+  });
+  if(!r.ok){
+    const e=await r.json().catch(()=>({}));
+    if(r.status===401) throw new Error('API Key 无效');
+    if(r.status===429) throw new Error('请求过于频繁，请稍后再试');
+    throw new Error(e?.error?.message||`HTTP ${r.status}`);
+  }
+  const d=await r.json();
+  const txt=d.content?.[0]?.text||'';
+  const m=txt.match(/\{[\s\S]*\}/);
+  if(!m) throw new Error('AI 响应异常，请重试');
+  try{return JSON.parse(m[0]);}catch{throw new Error('解析失败，请重试');}
+}
+
+function prompt(tr,po,co){
+return `你是资深HR顾问和职业发展教练，请深度分析以下面试内容。
+
+公司：${co}  岗位：${po}
+
+对话：
+${tr}
+
+按以下JSON格式输出，不输出其他内容：
+{"summary":"总体评价2-3句","highlights":["亮点1","亮点2","亮点3"],"coreIssues":["问题1","问题2","问题3"],"matchAnalysis":"岗位匹配度分析2-3句","questions":[{"question":"面试官的问题","answer":"候选人回答摘要","score":75,"pros":["亮点1"],"cons":["不足1"],"optimizedAnswer":"优化后完整参考答案，结构化，200字以上","knowledgePoints":["知识点1"]}],"expressionAnalysis":{"pace":"语速节奏分析","fillerWords":[{"word":"那个","count":5}],"fillerAnalysis":"口头禅影响","logicIssues":["逻辑问题1"],"adaptability":"临场应变评价","improvements":["改进建议1","建议2","建议3"]},"scores":{"professional":75,"expression":70,"logic":72,"attitude":85,"overall":76},"improvementPlan":{"weakPoints":[{"name":"知识点","urgency":"high","desc":"薄弱原因","resource":"推荐资源"}],"speechOptimization":[{"before":"原话","after":"优化后"}],"weeklyPlan":[{"day":"周一","focus":"方向","tasks":["任务1","任务2"]},{"day":"周二","focus":"方向","tasks":["任务1"]},{"day":"周三","focus":"方向","tasks":["任务1"]},{"day":"周四","focus":"模拟练习","tasks":["模拟练习","回听录音"]},{"day":"周五","focus":"复盘总结","tasks":["整理笔记"]}]}}
+评分：90-100极佳，80-89良好，70-79一般，60-69欠佳，60以下较差。`;
+}
+
+/* 颜色工具 */
+const sc = v => v>=85?'#2E9E6B':v>=70?'#D4765A':v>=60?'#C27A1A':'#C94040';
+const sb = v => v>=85?'#E8F7F0':v>=70?'#FBF1EE':v>=60?'#FDF6E8':'#FBF0F0';
+const sl = v => v>=90?'非常出色':v>=80?'表现良好':v>=70?'基本合格':v>=60?'有待提升':'需要加强';
+
+/* 渲染 */
+function render(a,co,po,dt,nt){
+  const s=a.scores||{};
+  $('rC').textContent=co;
+  $('rP').textContent=po+(nt?' · '+nt:'');
+  $('rD').textContent=dt||'今日面试';
+
+  const ov=s.overall||0, oc=sc(ov);
+  $('rarc').style.stroke=oc;
+  $('rarc').style.strokeDashoffset=213.6*(1-ov/100);
+  $('rn').textContent=ov||'—'; $('rn').style.color=oc;
+  $('rl').textContent=sl(ov);
+
+  const dims=[{l:'专业',k:'professional'},{l:'表达',k:'expression'},{l:'逻辑',k:'logic'},{l:'心态',k:'attitude'}];
+  $('dims').innerHTML=dims.map(d=>{
+    const v=s[d.k]||0,c=sc(v);
+    return `<div class="dim"><span class="dim-l">${d.l}</span><div class="dim-track"><div class="dim-fill" style="width:${v}%;background:${c};"></div></div><span class="dim-v" style="color:${c};">${v}</span></div>`;
+  }).join('');
+
+  $('rSum').textContent=a.summary||'';
+  $('rHi').innerHTML=(a.highlights||[]).map(t=>`<div class="pt pro"><span class="pt-dot">✅</span>${esc(t)}</div>`).join('');
+  $('rIs').innerHTML=(a.coreIssues||[]).map(t=>`<div class="pt con"><span class="pt-dot">⚠️</span>${esc(t)}</div>`).join('');
+  $('rMa').textContent=a.matchAnalysis||'';
+
+  const qs=a.questions||[];
+  $('qHint').textContent=`共 ${qs.length} 道题 · 点击展开详细点评`;
+  $('rQs').innerHTML=qs.map((q,i)=>{
+    const c=sc(q.score||0),bg=sb(q.score||0);
+    return `<div class="qc" id="qc${i}">
+      <div class="qhd" onclick="tq(${i})">
+        <div class="qbadge" style="background:${bg};color:${c};">Q${i+1}</div>
+        <div class="qtitle">${esc(q.question||'')}</div>
+        <div class="qscore" style="color:${c};">${q.score||'—'}</div>
+        <div class="qarrow">›</div>
+      </div>
+      <div class="qbody">
+        <div><div class="qs-lbl">你的回答</div><div class="qans">${esc(q.answer||'')}</div></div>
+        ${(q.pros||[]).length?`<div><div class="qs-lbl">✅ 亮点</div><div class="pts">${(q.pros||[]).map(p=>`<div class="pt pro"><span class="pt-dot">+</span>${esc(p)}</div>`).join('')}</div></div>`:''}
+        ${(q.cons||[]).length?`<div><div class="qs-lbl">❌ 不足</div><div class="pts">${(q.cons||[]).map(c=>`<div class="pt con"><span class="pt-dot">-</span>${esc(c)}</div>`).join('')}</div></div>`:''}
+        <div><div class="qs-lbl">🌟 优化参考答案</div><div class="qopt"><button class="copy-btn" onclick="cp(this,${JSON.stringify(q.optimizedAnswer||'')})">复制</button><div class="qopt-txt">${esc(q.optimizedAnswer||'').replace(/\n/g,'<br>')}</div></div></div>
+        ${(q.knowledgePoints||[]).length?`<div><div class="qs-lbl">📚 知识点</div><div class="kps">${(q.knowledgePoints||[]).map(k=>`<span class="kp">${esc(k)}</span>`).join('')}</div></div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const ea=a.expressionAnalysis||{};
+  $('rPace').textContent=ea.pace||'';
+  const fws=ea.fillerWords||[];
+  const mx=Math.max(...fws.map(f=>f.count||0),1);
+  if(fws.length){
+    $('rFw').innerHTML=fws.map(f=>`<div class="fw-row"><span class="fw-word">「${esc(f.word)}」</span><div class="fw-track"><div class="fw-fill" style="width:${(f.count||0)/mx*100}%;"></div></div><span class="fw-n">${f.count}次</span></div>`).join('');
+    $('rFwN').textContent=ea.fillerAnalysis||'';
+    $('fwCard').style.display='';
+  }else $('fwCard').style.display='none';
+  $('rLo').innerHTML=(ea.logicIssues||[]).map(t=>`<div class="pt con"><span class="pt-dot">●</span>${esc(t)}</div>`).join('')||'<div style="font-size:12px;color:var(--muted);">未发现明显逻辑问题。</div>';
+  $('rAd').textContent=ea.adaptability||'';
+  $('rSg').innerHTML=(ea.improvements||[]).map((t,i)=>`<div class="sg"><div class="sg-n">${i+1}</div><p>${esc(t)}</p></div>`).join('');
+
+  const pl=a.improvementPlan||{};
+  $('rWk').innerHTML=(pl.weakPoints||[]).map(w=>`<div class="wk ${w.urgency||'medium'}"><div class="wk-hd"><span class="wk-name">${esc(w.name||'')}</span><span class="urg ${w.urgency||'medium'}">${w.urgency==='high'?'急需补充':w.urgency==='low'?'了解即可':'建议学习'}</span></div><div class="wk-desc">${esc(w.desc||'')}</div>${w.resource?`<div class="wk-res">📚 ${esc(w.resource)}</div>`:''}</div>`).join('');
+  $('rSp').innerHTML=(pl.speechOptimization||[]).map(s=>`<div class="sp-opt"><div class="sp-row"><span class="sb b">原话</span><span class="sp-t b">${esc(s.before||'')}</span></div><div class="sp-arr">↓ 优化为</div><div class="sp-row"><span class="sb a">优化</span><span class="sp-t a">${esc(s.after||'')}</span></div></div>`).join('');
+  $('rWp').innerHTML=(pl.weeklyPlan||[]).map(d=>`<div class="pd"><div class="pd-hd"><span class="pd-badge">${esc(d.day||'')}</span><span class="pd-focus">${esc(d.focus||'')}</span></div><div class="tasks">${(d.tasks||[]).map(t=>`<div class="task"><span class="task-dot">◦</span>${esc(t)}</div>`).join('')}</div></div>`).join('');
+}
+
+function tq(i){ $(`qc${i}`).classList.toggle('open'); }
+function cp(btn,txt){
+  navigator.clipboard.writeText(txt).then(()=>{btn.textContent='已复制';setTimeout(()=>btn.textContent='复制',2000);})
+  .catch(()=>{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);btn.textContent='已复制';setTimeout(()=>btn.textContent='复制',2000);});
+}
+</script>
+</body>
+</html>
